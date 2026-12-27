@@ -1,6 +1,8 @@
 # Contributing to Kejawab
 
-Contributions are accepted under a contributor agreement to be published. Until then, please open an issue before sending code. Describe the problem and the change you propose. Use fictional examples, not private documents.
+Please open an issue before sending code. Describe the problem and the change you propose. Use fictional examples, not private documents.
+
+Before we can merge your first pull request, you need to agree to the [Contributor Agreement](CLA.md). You keep the copyright in your work, and you let Ficky Dev license it to others, including under commercial terms. To agree, post the statement from section 9 in your pull request. You only need to do this once for each version of the agreement.
 
 Follow the native Node 22 setup in the [README](README.md) with a separate development database. Install Chromium once with `npx playwright install chromium`.
 
