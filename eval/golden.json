@@ -1,0 +1,242 @@
+[
+  {
+    "question": "Mau libur bulan depan, harus bilang berapa hari sebelumnya?",
+    "queries": [
+      "cuti tahunan",
+      "pengajuan libur"
+    ],
+    "expected": "cuti#sebelum-mengajukan"
+  },
+  {
+    "question": "Siapa yang harus cover kerjaan saya pas cuti?",
+    "queries": [
+      "cuti pengganti",
+      "handover"
+    ],
+    "expected": "cuti#serah-terima"
+  },
+  {
+    "question": "Liburan batal, gimana balikin jatah saya?",
+    "queries": [
+      "batal cuti",
+      "saldo cuti"
+    ],
+    "expected": "cuti#pembatalan"
+  },
+  {
+    "question": "Bon makan dinas ketinggalan di hotel, masih bisa reimburse?",
+    "queries": [
+      "struk hilang",
+      "klaim perjalanan"
+    ],
+    "expected": "klaim#bukti-pengeluaran"
+  },
+  {
+    "question": "How long do I have to file expenses after a trip?",
+    "queries": [
+      "travel expenses",
+      "klaim perjalanan terlambat"
+    ],
+    "expected": "klaim#batas-waktu"
+  },
+  {
+    "question": "Uang dinas yang sudah diapprove kapan masuk?",
+    "queries": [
+      "pembayaran klaim",
+      "transfer finance"
+    ],
+    "expected": "klaim#pencairan"
+  },
+  {
+    "question": "Vendor mendadak datang, mesti telpon siapa dulu?",
+    "queries": [
+      "pengunjung kantor",
+      "registrasi tamu"
+    ],
+    "expected": "tamu#registrasi"
+  },
+  {
+    "question": "Can a visitor roam around alone?",
+    "queries": [
+      "visitor access",
+      "tamu pendamping"
+    ],
+    "expected": "tamu#kartu-tamu"
+  },
+  {
+    "question": "Barang pecah kiriman supplier ditaruh mana ya?",
+    "queries": [
+      "barang rusak",
+      "stok cacat"
+    ],
+    "expected": "retur#karantina"
+  },
+  {
+    "question": "Perlu kode apa sebelum kirim balik produk?",
+    "queries": [
+      "retur pemasok",
+      "RMA"
+    ],
+    "expected": "retur#pengiriman-balik"
+  },
+  {
+    "question": "Jam overtime nggak sesuai payslip, dicek ke data apa?",
+    "queries": [
+      "selisih gaji",
+      "lembur"
+    ],
+    "expected": "gaji#verifikasi-selisih"
+  },
+  {
+    "question": "Kapan kekurangan upah cair?",
+    "queries": [
+      "koreksi gaji",
+      "kekurangan pembayaran"
+    ],
+    "expected": "gaji#pembayaran-susulan"
+  },
+  {
+    "question": "What security settings do we need on new notebooks?",
+    "queries": [
+      "laptop security",
+      "disk encryption"
+    ],
+    "expected": "laptop#preparation"
+  },
+  {
+    "question": "Do I sign for accessories too when I pick up my computer?",
+    "queries": [
+      "laptop pickup",
+      "charger"
+    ],
+    "expected": "laptop#collection"
+  },
+  {
+    "question": "Can we immediately give a leaver’s machine to another colleague?",
+    "queries": [
+      "laptop return",
+      "device reassignment"
+    ],
+    "expected": "laptop#return"
+  },
+  {
+    "question": "All shops are down, when does this become critical?",
+    "queries": [
+      "SEV1",
+      "checkout outage"
+    ],
+    "expected": "incident#triage"
+  },
+  {
+    "question": "How often should customers hear from us during downtime?",
+    "queries": [
+      "incident updates",
+      "status page"
+    ],
+    "expected": "incident#communication"
+  },
+  {
+    "question": "When can I mark an outage resolved?",
+    "queries": [
+      "incident close",
+      "recovery"
+    ],
+    "expected": "incident#closure"
+  },
+  {
+    "question": "Jam berapa data dicadangkan?",
+    "queries": [
+      "backup schedule",
+      "nightly backup"
+    ],
+    "expected": "backup#nightly-job"
+  },
+  {
+    "question": "How frequently do we test if the dumps actually work?",
+    "queries": [
+      "backup test",
+      "restore database"
+    ],
+    "expected": "backup#verification"
+  },
+  {
+    "question": "Who gets notified if I can't recover a snapshot?",
+    "queries": [
+      "restore failure",
+      "backup escalation"
+    ],
+    "expected": "backup#verification-1"
+  },
+  {
+    "question": "Who greets a starter on day one?",
+    "queries": [
+      "new hire buddy",
+      "orientation"
+    ],
+    "expected": "onboarding#first-morning"
+  },
+  {
+    "question": "When should I check in with my new joiner about training?",
+    "queries": [
+      "onboarding feedback",
+      "training"
+    ],
+    "expected": "onboarding#follow-up"
+  },
+  {
+    "question": "Is it OK to ring the mobile in the salary account email?",
+    "queries": [
+      "bank change phone",
+      "directory"
+    ],
+    "expected": "bank#identity-check"
+  },
+  {
+    "question": "Kalau ganti rekening tanggal 20 berlaku kapan?",
+    "queries": [
+      "rekening gaji",
+      "bank change deadline"
+    ],
+    "expected": "bank#cutoff"
+  },
+  {
+    "question": "What is our annual dental allowance?",
+    "queries": [
+      "dental insurance",
+      "gigi"
+    ],
+    "expected": null
+  },
+  {
+    "question": "Boleh bawa kucing ke kantor?",
+    "queries": [
+      "hewan kantor",
+      "pet policy"
+    ],
+    "expected": null
+  },
+  {
+    "question": "How do I reset my VPN password?",
+    "queries": [
+      "VPN password",
+      "reset sandi"
+    ],
+    "expected": null
+  },
+  {
+    "question": "Berapa subsidi parkir motor?",
+    "queries": [
+      "parkir",
+      "parking subsidy"
+    ],
+    "expected": null
+  },
+  {
+    "question": "Can I work remotely from Japan?",
+    "queries": [
+      "remote work",
+      "WFH overseas"
+    ],
+    "expected": null
+  }
+]

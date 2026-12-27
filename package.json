@@ -1,0 +1,66 @@
+{
+  "name": "kejawab",
+  "version": "1.0.0",
+  "description": "Self-hosted knowledge base with reviewed articles and cited AI answers.",
+  "private": true,
+  "homepage": "https://github.com/Ficky-Dev/kejawab",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Ficky-Dev/kejawab.git"
+  },
+  "bugs": "https://github.com/Ficky-Dev/kejawab/issues",
+  "scripts": {
+    "test": "vitest run --dir tests",
+    "cli": "tsx --env-file-if-exists=.env src/cli.ts",
+    "eval:answers": "tsx --env-file-if-exists=.env eval/answers.ts",
+    "eval:answers:full": "npm run eval:answers -- --full",
+    "build": "tsc && vite build ui --outDir ../dist/ui --emptyOutDir",
+    "e2e": "playwright test e2e/ --workers=1",
+    "typecheck": "tsc --noEmit",
+    "eval": "tsx eval/run.ts",
+    "start": "node dist/src/server.js"
+  },
+  "keywords": [
+    "knowledge-base",
+    "self-hosted",
+    "citations",
+    "mcp"
+  ],
+  "author": "Ficky Dev",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/instrument-sans": "^5.3.1",
+    "@hono/node-server": "^2.1.13",
+    "@milkdown/crepe": "^7.26.1",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "better-auth": "^1.7.31",
+    "better-sqlite3": "^12.11.1",
+    "diff": "^9.0.0",
+    "github-slugger": "^2.0.0",
+    "hono": "^5.0.5",
+    "mdast-util-from-markdown": "^2.1.0",
+    "mdast-util-to-string": "^4.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
+    "remark-parse": "^11.0.0",
+    "sqlite-vec": "^0.1.9",
+    "unified": "^11.0.5",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.5",
+    "vitest": "^4.1.12"
+  }
+}

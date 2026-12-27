@@ -1,0 +1,215 @@
+.widget-list,
+.widget-edit .wflex {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.widget-list,
+.wempty {
+  border: var(--border);
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--paper);
+}
+.wempty {
+  text-align: center;
+  padding: 48px 16px;
+}
+.widget-list i {
+  width: 24px;
+  height: 24px;
+  border: var(--border);
+  border-radius: 50%;
+}
+.widget-list > div {
+  flex: 1 1 200px;
+  overflow-wrap: anywhere;
+}
+.widget-list small {
+  display: block;
+  color: var(--muted);
+}
+.wchip {
+  display: inline-block;
+  background: var(--canvas);
+  border: var(--border);
+  border-radius: 20px;
+  font-size: 12px;
+  padding: 2px 9px;
+}
+.won,
+.widget-edit [aria-pressed="true"],
+.widget-edit [aria-selected="true"] {
+  color: var(--accent);
+  background: var(--soft);
+  border-color: var(--accent);
+}
+main form.widget-edit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 43%);
+  align-items: start;
+  gap: 24px;
+  overflow-wrap: anywhere;
+}
+.widget-edit fieldset {
+  margin: 0;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+}
+.widget-edit .wflex > button {
+  margin: 0;
+}
+.widget-edit .wflex > strong {
+  margin-right: auto;
+}
+.widget-edit [role="tabpanel"]:not([hidden]),
+.widget-edit .wexamples {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin-top: 20px;
+}
+.widget-edit .wexamples {
+  gap: 8px;
+  margin: 0;
+}
+.widget-edit [role="tabpanel"] textarea {
+  min-height: 76px;
+  resize: vertical;
+}
+.widget-edit input[type="color"] {
+  width: 48px;
+  height: 36px;
+  padding: 2px;
+}
+.widget-edit input[aria-label="Hex"] {
+  width: 100px;
+}
+.widget-edit fieldset h2 {
+  font-size: 16px;
+  margin: 0 0 8px;
+}
+.widget-edit fieldset p {
+  margin: 0;
+}
+.widget-edit small {
+  color: var(--muted);
+}
+.widget-edit .widget small {
+  color: inherit;
+}
+.widget-edit .wproject {
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: var(--border);
+}
+.wproject span {
+  margin-left: auto;
+}
+.widget-edit [aria-pressed] {
+  border-radius: 20px;
+}
+.widget-edit .wpicker input {
+  width: 100%;
+  margin: 6px 0;
+}
+.widget-edit .wpicker button {
+  white-space: normal;
+  text-align: left;
+  gap: 6px;
+  height: auto;
+  overflow-wrap: anywhere;
+}
+.wpicker svg {
+  flex: none;
+}
+.wresults {
+  max-height: 180px;
+  overflow: auto;
+}
+.widget-edit .wresults button,
+.wresults > div {
+  display: flex;
+  align-items: center;
+  justify-content: start;
+  width: 100%;
+  margin: 0;
+  padding: 6px 4px;
+  border: none;
+  border-bottom: var(--border);
+  border-radius: 0;
+}
+.widget-edit #widget-links {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.widget-edit code {
+  font-size: 12px;
+  white-space: pre-wrap;
+  background: var(--canvas);
+  padding: 10px;
+  border-radius: 8px;
+}
+.wpreview {
+  position: sticky;
+  top: 12px;
+  min-width: 0;
+  background: var(--canvas);
+  padding: 12px;
+  border-radius: 18px;
+}
+.wpreview .widget {
+  height: clamp(360px, 100dvh - 250px, 600px);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: var(--float);
+  margin: 12px 0;
+}
+.wpreview .wlaunch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--brand);
+  color: var(--on-brand);
+  width: fit-content;
+  max-width: 100%;
+  padding: 14px;
+  border-radius: 30px;
+}
+.wlaunch svg {
+  flex: none;
+}
+.wlaunch span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.widget-edit .wsave {
+  position: sticky;
+  bottom: 0;
+  background: var(--paper);
+  padding: 12px 0;
+  border-top: var(--border);
+  grid-column: 1/-1;
+  z-index: 1;
+}
+.wsave .primary {
+  margin-left: auto !important;
+}
+.wsave [role="alert"] {
+  color: var(--danger);
+}
+@media (max-width: 1050px) {
+  main form.widget-edit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wpreview {
+    position: static;
+  }
+  .widget-edit .wsave {
+    gap: 4px;
+  }
+}

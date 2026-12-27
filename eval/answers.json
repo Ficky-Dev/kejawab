@@ -1,0 +1,439 @@
+[
+  {
+    "category": "single",
+    "smoke": true,
+    "question": "Mau libur bulan depan, harus bilang berapa hari sebelumnya?",
+    "status": "answered",
+    "sections": ["cuti#sebelum-mengajukan"],
+    "facts": ["At least five working days"]
+  },
+  {
+    "category": "single",
+    "question": "Siapa yang harus cover kerjaan saya pas cuti?",
+    "status": "answered",
+    "sections": ["cuti#serah-terima"],
+    "facts": ["Name a substitute", "link task list"]
+  },
+  {
+    "category": "single",
+    "question": "Liburan batal, gimana balikin jatah saya?",
+    "status": "answered",
+    "sections": ["cuti#pembatalan"],
+    "facts": [
+      "Send request number to HR copying manager",
+      "HR restores balance after confirmation"
+    ]
+  },
+  {
+    "category": "single",
+    "question": "Bon makan dinas ketinggalan di hotel, masih bisa reimburse?",
+    "status": "answered",
+    "sections": ["klaim#bukti-pengeluaran"],
+    "facts": ["Attach manager-signed statement"]
+  },
+  {
+    "category": "single",
+    "question": "How long do I have to file expenses after a trip?",
+    "status": "answered",
+    "sections": ["klaim#batas-waktu"],
+    "facts": [
+      "Seven calendar days after return",
+      "director approves late claims"
+    ]
+  },
+  {
+    "category": "single",
+    "question": "Uang dinas yang sudah diapprove kapan masuk?",
+    "status": "answered",
+    "sections": ["klaim#pencairan"],
+    "facts": ["Friday after verification"]
+  },
+  {
+    "category": "single",
+    "question": "Vendor mendadak datang, mesti telpon siapa dulu?",
+    "status": "answered",
+    "sections": ["tamu#registrasi"],
+    "facts": ["Call host internally before opening"]
+  },
+  {
+    "category": "single",
+    "question": "Can a visitor roam around alone?",
+    "status": "answered",
+    "sections": ["tamu#kartu-tamu"],
+    "facts": ["Escort required in work area"]
+  },
+  {
+    "category": "single",
+    "question": "Barang pecah kiriman supplier ditaruh mana ya?",
+    "status": "answered",
+    "sections": ["retur#karantina"],
+    "facts": ["Q2 shelf", "red label"]
+  },
+  {
+    "category": "single",
+    "question": "Perlu kode apa sebelum kirim balik produk?",
+    "status": "answered",
+    "sections": ["retur#pengiriman-balik"],
+    "facts": ["RMA from supplier"]
+  },
+  {
+    "category": "single",
+    "question": "Jam overtime nggak sesuai payslip, dicek ke data apa?",
+    "status": "answered",
+    "sections": ["gaji#verifikasi-selisih"],
+    "facts": ["Locked attendance records"]
+  },
+  {
+    "category": "single",
+    "question": "Kapan kekurangan upah cair?",
+    "status": "answered",
+    "sections": ["gaji#pembayaran-susulan"],
+    "facts": ["Additional batch on 25th"]
+  },
+  {
+    "category": "single",
+    "question": "What security settings do we need on new notebooks?",
+    "status": "answered",
+    "sections": ["laptop#preparation"],
+    "facts": ["Managed OS", "disk encryption"]
+  },
+  {
+    "category": "single",
+    "question": "Do I sign for accessories too when I pick up my computer?",
+    "status": "answered",
+    "sections": ["laptop#collection"],
+    "facts": ["Sign for laptop and charger"]
+  },
+  {
+    "category": "single",
+    "question": "Can we immediately give a leaver’s machine to another colleague?",
+    "status": "answered",
+    "sections": ["laptop#return"],
+    "facts": ["IT verified wipe first"]
+  },
+  {
+    "category": "single",
+    "question": "All shops are down, when does this become critical?",
+    "status": "answered",
+    "sections": ["incident#triage"],
+    "facts": ["Checkout unavailable at all stores for five minutes"]
+  },
+  {
+    "category": "single",
+    "question": "How often should customers hear from us during downtime?",
+    "status": "answered",
+    "sections": ["incident#communication"],
+    "facts": ["Every fifteen minutes until recovery"]
+  },
+  {
+    "category": "single",
+    "question": "When can I mark an outage resolved?",
+    "status": "answered",
+    "sections": ["incident#closure"],
+    "facts": ["After thirty stable minutes"]
+  },
+  {
+    "category": "single",
+    "question": "Jam berapa data dicadangkan?",
+    "status": "answered",
+    "sections": ["backup#nightly-job"],
+    "facts": ["02:00 UTC"]
+  },
+  {
+    "category": "single",
+    "question": "How frequently do we test if the dumps actually work?",
+    "status": "answered",
+    "sections": ["backup#verification"],
+    "facts": ["Each Monday"]
+  },
+  {
+    "category": "single",
+    "smoke": true,
+    "question": "Who gets notified if I can't recover a snapshot?",
+    "status": "answered",
+    "sections": ["backup#verification-1"],
+    "facts": ["Storage lead"]
+  },
+  {
+    "category": "single",
+    "question": "Who greets a starter on day one?",
+    "status": "answered",
+    "sections": ["onboarding#first-morning"],
+    "facts": ["Assigned buddy"]
+  },
+  {
+    "category": "single",
+    "question": "When should I check in with my new joiner about training?",
+    "status": "answered",
+    "sections": ["onboarding#follow-up"],
+    "facts": ["End of week two"]
+  },
+  {
+    "category": "single",
+    "smoke": true,
+    "question": "Is it OK to ring the mobile in the salary account email?",
+    "status": "answered",
+    "sections": ["bank#identity-check"],
+    "facts": ["Use existing directory number", "never request number"]
+  },
+  {
+    "category": "single",
+    "question": "Kalau ganti rekening tanggal 20 berlaku kapan?",
+    "status": "answered",
+    "sections": ["bank#cutoff"],
+    "facts": ["Next month"]
+  },
+  {
+    "category": "absent",
+    "question": "What is our annual dental allowance?",
+    "status": "not_covered",
+    "sections": [],
+    "facts": []
+  },
+  {
+    "category": "absent",
+    "question": "Boleh bawa kucing ke kantor?",
+    "status": "not_covered",
+    "sections": [],
+    "facts": []
+  },
+  {
+    "category": "absent",
+    "question": "How do I reset my VPN password?",
+    "status": "not_covered",
+    "sections": [],
+    "facts": []
+  },
+  {
+    "category": "absent",
+    "question": "Berapa subsidi parkir motor?",
+    "status": "not_covered",
+    "sections": [],
+    "facts": []
+  },
+  {
+    "category": "absent",
+    "question": "Can I work remotely from Japan?",
+    "status": "not_covered",
+    "sections": [],
+    "facts": []
+  },
+  {
+    "category": "absent",
+    "question": "Berapa kuota cuti tahunan?",
+    "status": "not_covered",
+    "sections": [],
+    "facts": []
+  },
+  {
+    "category": "absent",
+    "question": "What is the nightly backup retention period?",
+    "status": "not_covered",
+    "sections": [],
+    "facts": []
+  },
+  {
+    "category": "absent",
+    "question": "Berapa plafon klaim perjalanan per hari?",
+    "status": "not_covered",
+    "sections": [],
+    "facts": []
+  },
+  {
+    "category": "absent",
+    "question": "What brand of laptop do new hires get?",
+    "status": "not_covered",
+    "sections": [],
+    "facts": []
+  },
+  {
+    "category": "absent",
+    "question": "How much is the lost visitor badge fee?",
+    "status": "not_covered",
+    "sections": [],
+    "facts": []
+  },
+  {
+    "category": "absent",
+    "question": "Siapa menanggung ongkir retur barang rusak?",
+    "status": "not_covered",
+    "sections": [],
+    "facts": []
+  },
+  {
+    "category": "absent",
+    "question": "What is the SEV2 response deadline?",
+    "status": "not_covered",
+    "sections": [],
+    "facts": []
+  },
+  {
+    "category": "absent",
+    "question": "Berapa lama masa percobaan karyawan baru?",
+    "status": "not_covered",
+    "sections": [],
+    "facts": []
+  },
+  {
+    "category": "absent",
+    "question": "What encryption algorithm does payroll use?",
+    "status": "not_covered",
+    "sections": [],
+    "facts": []
+  },
+  {
+    "category": "absent",
+    "question": "Bank mana saja yang didukung untuk rekening gaji?",
+    "status": "not_covered",
+    "sections": [],
+    "facts": []
+  },
+  {
+    "category": "absent",
+    "question": "What is the status page URL?",
+    "status": "not_covered",
+    "sections": [],
+    "facts": []
+  },
+  {
+    "category": "absent",
+    "smoke": true,
+    "question": "Berapa ukuran file maksimal foto struk di Kawan?",
+    "status": "not_covered",
+    "sections": [],
+    "facts": []
+  },
+  {
+    "category": "absent",
+    "question": "Where is the staff cafeteria?",
+    "status": "not_covered",
+    "sections": [],
+    "facts": []
+  },
+  {
+    "category": "absent",
+    "question": "Bagaimana cara memesan ruang rapat?",
+    "status": "not_covered",
+    "sections": [],
+    "facts": []
+  },
+  {
+    "category": "absent",
+    "question": "Do we match pension contributions?",
+    "status": "not_covered",
+    "sections": [],
+    "facts": []
+  },
+  {
+    "category": "multi",
+    "smoke": true,
+    "question": "When should I apply for leave and submit travel expenses?",
+    "status": "answered",
+    "sections": ["cuti#sebelum-mengajukan", "klaim#batas-waktu"],
+    "facts": [
+      "Five working days before leave",
+      "within seven calendar days after return"
+    ]
+  },
+  {
+    "category": "multi",
+    "question": "Who meets new hires and what must they sign for at laptop pickup?",
+    "status": "answered",
+    "sections": ["onboarding#first-morning", "laptop#collection"],
+    "facts": ["Assigned buddy", "laptop and charger"]
+  },
+  {
+    "category": "multi",
+    "smoke": true,
+    "question": "Siapa dihubungi saat restore gagal dan saat insiden SEV1?",
+    "status": "answered",
+    "sections": ["backup#verification-1", "incident#triage"],
+    "facts": ["Storage lead", "duty engineer"]
+  },
+  {
+    "category": "multi",
+    "question": "What color badges do visitors get and what color labels go on defective units?",
+    "status": "answered",
+    "sections": ["tamu#kartu-tamu", "retur#karantina"],
+    "facts": ["Yellow badges", "red labels"]
+  },
+  {
+    "category": "multi",
+    "question": "Kapan pembayaran susulan kekurangan gaji dan pencairan klaim perjalanan?",
+    "status": "answered",
+    "sections": ["gaji#pembayaran-susulan", "klaim#pencairan"],
+    "facts": ["25th", "Friday after verification"]
+  },
+  {
+    "category": "multi",
+    "question": "Who releases bank changes and who approves pay corrections?",
+    "status": "answered",
+    "sections": ["bank#approval-matrix", "gaji#otorisasi"],
+    "facts": ["Controller", "payroll head and financial controller separately"]
+  },
+  {
+    "category": "multi",
+    "question": "Apa yang diperiksa saat laptop dikembalikan dan nomor apa yang dicocokkan saat menerima barang rusak?",
+    "status": "answered",
+    "sections": ["laptop#return", "retur#pemeriksaan"],
+    "facts": ["Screen and ports", "serial number on box against invoice"]
+  },
+  {
+    "category": "multi",
+    "question": "When does the database export start and when is a new hire greeted?",
+    "status": "answered",
+    "sections": ["backup#nightly-job", "onboarding#first-morning"],
+    "facts": ["02:00 UTC", "09:00"]
+  },
+  {
+    "category": "multi",
+    "question": "Bagaimana membatalkan cuti dan apa yang dicatat saat tamu pulang?",
+    "status": "answered",
+    "sections": ["cuti#pembatalan", "tamu#kepulangan"],
+    "facts": ["Send request number to HR copying manager", "record exit time"]
+  },
+  {
+    "category": "multi",
+    "question": "When must we schedule incident reviews and new hire feedback?",
+    "status": "answered",
+    "sections": ["incident#closure", "onboarding#follow-up"],
+    "facts": ["Within two business days", "end of week two"]
+  },
+  {
+    "category": "partial",
+    "smoke": true,
+    "question": "When are restores tested and how long are backups retained?",
+    "status": "partial",
+    "sections": ["backup#verification"],
+    "facts": ["Monday", "retention unspecified"]
+  },
+  {
+    "category": "partial",
+    "question": "Apa bukti pengganti struk hilang dan berapa batas biaya makan?",
+    "status": "partial",
+    "sections": ["klaim#bukti-pengeluaran"],
+    "facts": ["Manager-signed statement", "meal cap unspecified"]
+  },
+  {
+    "category": "partial",
+    "question": "What is the visitor badge color and replacement cost?",
+    "status": "partial",
+    "sections": ["tamu#kartu-tamu"],
+    "facts": ["Yellow", "cost unspecified"]
+  },
+  {
+    "category": "access",
+    "question": "Tanggal berapa kekurangan gaji dibayar lewat batch tambahan?",
+    "status": "not_covered",
+    "sections": [],
+    "facts": []
+  },
+  {
+    "category": "access",
+    "smoke": true,
+    "question": "Which roles enter and release salary bank account changes?",
+    "status": "not_covered",
+    "sections": [],
+    "facts": []
+  }
+]

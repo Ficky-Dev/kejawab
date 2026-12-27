@@ -1,0 +1,106 @@
+.changes,
+.versions,
+.versionEntry,
+.versionBanner {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.changeActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--l);
+  margin-block: var(--m);
+}
+.changeActions :is(a, button, select),
+.changeLink,
+.versionBanner a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.changeActions label {
+  display: flex;
+  align-items: center;
+  gap: var(--m);
+}
+.hit.versionEntry {
+  border-bottom: 0;
+}
+.restoreActions {
+  position: sticky;
+  bottom: -24px;
+  margin-bottom: -24px;
+  padding-block: var(--m) 24px;
+  background: var(--paper);
+}
+.versionEntry,
+.changePart {
+  border-top: 1px solid var(--line);
+  padding-block: var(--xl);
+}
+.changePart > small,
+.versionEntry small,
+.changeBlock small {
+  display: block;
+  color: var(--muted);
+  margin-block: var(--s);
+  font-size: var(--small);
+}
+.changes .changeBlock {
+  display: block;
+  padding: var(--m) var(--l);
+  margin-block: var(--m);
+  border-inline-start: 3px solid currentColor;
+  overflow: auto;
+}
+.changes ins,
+.changes del {
+  padding: 2px;
+  background: var(--soft);
+  color: var(--accent);
+  text-decoration: underline;
+}
+.changes del {
+  background: var(--removed);
+  color: var(--danger);
+  text-decoration: line-through;
+}
+/* An inline-block does not inherit the line drawn through or under the text. */
+.changes .changeBlock > small {
+  display: inline-block;
+  font-weight: 600;
+}
+.changes ins.changeBlock {
+  text-decoration: none;
+}
+.changes :is(td, th) :is(ins, del) {
+  display: block;
+  width: fit-content;
+}
+.changes :is(td, th) p {
+  margin: 0;
+}
+.changePart > h3 {
+  margin-top: 0;
+}
+.changes .changeBlock :is(p, ol, ul, h1, h2, h3) {
+  margin-block: var(--s);
+}
+.changes .changeBlock :is(td, th) {
+  text-decoration: inherit;
+}
+.versionBanner {
+  background: var(--soft);
+  padding: var(--xl);
+  border-radius: var(--m);
+  margin-bottom: var(--xxl);
+}
+dialog.finish.restore {
+  width: min(var(--measure), 94vw);
+  max-height: 90dvh;
+  overflow: auto;
+}
+.versions > summary {
+  min-height: 44px;
+}

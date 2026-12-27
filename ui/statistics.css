@@ -1,0 +1,225 @@
+.stats {
+  --yes: #0f7f5e;
+  --no: #c47f17;
+  --used: #2a78d6;
+  --saved: #d4588a;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--xxl);
+  font-variant-numeric: tabular-nums;
+}
+[data-theme="dark"] .stats {
+  --yes: #2f9a78;
+  --no: #c07f22;
+  --used: #3987e5;
+  --saved: #d55181;
+}
+.stats button[aria-pressed="true"] {
+  background: var(--soft);
+  border-color: var(--accent);
+}
+.stats section {
+  border: var(--border);
+  border-radius: var(--xl);
+  padding: var(--xl);
+  min-width: 0;
+}
+.stats h2 {
+  margin: 0 0 var(--xl);
+  font-size: var(--sub);
+}
+.tiles,
+.rankings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--l);
+}
+.tiles {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.tiles strong {
+  display: block;
+  font-size: var(--title);
+  margin: var(--xs) 0;
+}
+.usage > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--s);
+  padding-bottom: var(--m);
+}
+.usage > div:last-of-type {
+  border-top: var(--border);
+  padding-top: var(--m);
+}
+.usage small {
+  display: block;
+}
+.usage b {
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+.legend {
+  display: flex;
+  gap: var(--l);
+  flex-wrap: wrap;
+  font-size: var(--small);
+}
+.legend span:before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  background: var(--yes);
+  border-radius: 2px;
+  margin-right: var(--s);
+}
+.legend .series-other:before,
+.slot .series-other {
+  background: var(--no);
+}
+.legend .series-chat:before,
+.slot .series-chat,
+.slot .series-imports {
+  background: var(--used);
+}
+.legend .series-saved:before,
+.slot .series-saved {
+  background: var(--saved);
+}
+.plot {
+  height: 190px;
+  margin: 32px 0 40px 54px;
+  display: flex;
+  position: relative;
+  font-size: 12px;
+  color: var(--muted);
+}
+.tick {
+  position: absolute;
+  border-top: 1px solid var(--line);
+  width: 100%;
+  pointer-events: none;
+}
+.tick span {
+  position: absolute;
+  right: calc(100% + 8px);
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+.slot {
+  flex: 1;
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-direction: column-reverse;
+}
+.slot.selected {
+  background: var(--selected);
+}
+.slot i {
+  width: 76%;
+  max-width: 24px;
+  background: var(--yes);
+  min-height: 1px;
+}
+.slot i + i {
+  border-bottom: 2px solid var(--paper);
+  min-height: 3px;
+}
+.slot i:last-of-type {
+  border-radius: 4px 4px 0 0;
+}
+.slot span {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.stat-tip {
+  position: absolute;
+  top: 4px;
+  width: min(196px, 100%);
+  background: var(--raised);
+  color: var(--ink);
+  border: 1px solid var(--strong);
+  border-radius: var(--m);
+  padding: var(--m);
+  pointer-events: none;
+}
+.stats table {
+  width: 100%;
+  text-align: right;
+  font-size: var(--small);
+}
+.stats :is(td, th):first-child {
+  text-align: left;
+}
+.rankings section > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--s) var(--xl);
+  margin-bottom: var(--xl);
+  overflow-wrap: anywhere;
+}
+.rankings i {
+  height: 4px;
+  background: var(--yes);
+  border-radius: 2px;
+}
+.models {
+  overflow-wrap: anywhere;
+}
+.models small {
+  display: block;
+  margin-bottom: var(--s);
+}
+.models table {
+  table-layout: fixed;
+}
+.models :is(th, td) {
+  padding: var(--s);
+}
+@media (max-width: 1000px) {
+  .models :is(table, tbody, tr, th) {
+    display: block;
+  }
+  .models thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    overflow: hidden;
+  }
+  .models tr {
+    border-top: var(--border);
+    margin-top: var(--m);
+  }
+  .models td {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s);
+  }
+  .models td:before {
+    content: attr(data-label);
+    text-align: left;
+  }
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .rankings {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stats section {
+    padding: var(--l);
+  }
+  .stats {
+    gap: var(--xl);
+  }
+  .tiles strong {
+    font-size: var(--page);
+  }
+}

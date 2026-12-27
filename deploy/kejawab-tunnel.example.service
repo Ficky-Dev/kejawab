@@ -1,0 +1,13 @@
+[Unit]
+Description=Kejawab Cloudflare Tunnel
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/cloudflared --no-autoupdate tunnel --config /path/to/kejawab/deploy/cloudflared.yml run
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+UMask=0077
+
+[Install]
+WantedBy=default.target

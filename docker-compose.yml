@@ -1,0 +1,44 @@
+services:
+  knowledge:
+    build: .
+    restart: unless-stopped
+    environment:
+      EMBED_BASE_URL: ${EMBED_BASE_URL-http://embeddings:8080/v1}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_COMPACT_MODEL: ${LLM_COMPACT_MODEL:-}
+      LLM_REASONING_EFFORT: ${LLM_REASONING_EFFORT:-}
+      LLM_SUPPORT_CHECK: ${LLM_SUPPORT_CHECK:-on}
+      CHAT_RETENTION_DAYS: ${CHAT_RETENTION_DAYS:-90}
+      CHAT_HISTORY_TOKENS: ${CHAT_HISTORY_TOKENS:-8000}
+      SOURCE_URL: ${SOURCE_URL:-https://github.com/Ficky-Dev/kejawab}
+      BASE_URL: ${BASE_URL:-http://localhost:3000}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET}
+      EMBED_MODEL: ${EMBED_MODEL:-embeddinggemma}
+      EMBED_API_KEY: ${EMBED_API_KEY:-}
+      EMBED_QUERY_TEMPLATE:
+      EMBED_DOC_TEMPLATE:
+    ports:
+      - '127.0.0.1:${PORT:-3000}:3000'
+    volumes:
+      - knowledge:/data
+  embeddings:
+    image: ghcr.io/ggml-org/llama.cpp:server@sha256:717b514ae769fce39288dcc6eec8f19314d19e8339020881beae7fce03e6928e
+    restart: unless-stopped
+    command: >-
+      -hf ggml-org/embeddinggemma-300M-GGUF -hff embeddinggemma-300M-Q8_0.gguf
+      --embedding --host 0.0.0.0 --port 8080 -np 1 -c 2048 -b 2048 -ub 2048 -t 4
+    environment:
+      LLAMA_CACHE: /models
+    volumes:
+      - models:/models
+    mem_limit: 2g
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', 'http://localhost:8080/health']
+      interval: 10s
+      timeout: 5s
+      retries: 6
+volumes:
+  knowledge:
+  models:
