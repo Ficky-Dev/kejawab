@@ -1,6 +1,7 @@
 import React, { useId } from "react";
 import { Icon } from "./icons.js";
 import { translate } from "./lang.js";
+import { plain } from "./shared.js";
 import "./widget.css";
 type Row = Record<string, any>;
 export function brand(colour: string) {
@@ -121,7 +122,7 @@ export function Answer({
             type="button"
             key={j}
             className="wcite"
-            title={c.title}
+            title={plain(c.title) || c.title}
             aria-controls={id}
             onClick={() => {
               const item = document.getElementById(id) as HTMLDetailsElement;
@@ -159,10 +160,10 @@ export function Answer({
           {sources.map((c, i) => (
             <details key={i} id={prefix + (i + 1)}>
               <summary>
-                {i + 1}. {c.title}
+                {i + 1}. {plain(c.title) || c.title}
                 {c.heading && ` · ${c.heading}`}
               </summary>
-              {c.quote && <blockquote>{c.quote}</blockquote>}
+              {c.quote && <blockquote>{plain(c.quote) || c.quote}</blockquote>}
               {source?.(c)}
             </details>
           ))}

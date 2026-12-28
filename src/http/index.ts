@@ -101,13 +101,28 @@ function streamChat(
     stream.onAbort(() => controller.abort());
     const send = (event: string, value: unknown) =>
       stream.writeSSE({ event, data: JSON.stringify(value) });
+    const timer = setInterval(() => {
+      void stream.write(": keep-alive\n\n").catch(() => controller.abort());
+    }, 10000);
     try {
-      const result = await run(signal, (stage, title) => {
-        void send("progress", { stage, title }).catch(() => controller.abort());
-      });
+      const result = await run(
+        signal,
+        (stage, title) => {
+          if (!signal.aborted)
+            void send("progress", { stage, title }).catch(() =>
+              controller.abort(),
+            );
+        },
+        (index, text) => {
+          if (!signal.aborted)
+            void send("point", { index, text }).catch(() => controller.abort());
+        },
+      );
       if (!signal.aborted) await send("final", result);
     } catch {
       if (!signal.aborted) await send("final", { status: "error" });
+    } finally {
+      clearInterval(timer);
     }
   });
 }
@@ -142,6 +157,11 @@ export function app(api: Core, web?: Awaited<ReturnType<Core["web"]["auth"]>>) {
     c.header("X-Content-Type-Options", "nosniff");
     if (c.req.path.startsWith("/w/"))
       c.header("Referrer-Policy", "no-referrer");
+    if (c.res.headers.get("Content-Type")?.startsWith("text/event-stream")) {
+      c.header("Cache-Control", "private, no-store, no-transform");
+      c.header("X-Accel-Buffering", "no");
+      return;
+    }
     c.header(
       "Cache-Control",
       c.req.path === "/widget.js" && c.res.ok

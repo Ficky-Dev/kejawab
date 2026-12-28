@@ -30,7 +30,10 @@ const review = z.object({
     .max(100),
 });
 
-async function* events(body: NonNullable<Response["body"]>) {
+export async function* events(
+  body: NonNullable<Response["body"]>,
+  onDone?: () => void,
+) {
   const reader = body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";
   try {
@@ -45,7 +48,10 @@ async function* events(body: NonNullable<Response["body"]>) {
           .filter((l) => l.startsWith("data:"))
           .map((l) => l.slice(5).trimStart())
           .join("\n");
-        if (data.trim() === "[DONE]") return;
+        if (data.trim() === "[DONE]") {
+          onDone?.();
+          return;
+        }
         if (data) yield JSON.parse(data);
       }
       if (done) return;

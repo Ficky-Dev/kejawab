@@ -14,6 +14,7 @@ const words: Record<string, string> = {
     "Batas hari ini telah tercapai. Coba lagi besok.",
   "Back to chat": "Kembali ke obrolan",
   "Read article": "Baca artikel",
+  "Previous article": "Artikel sebelumnya",
   "Chat history": "Riwayat obrolan",
   Delete: "Hapus",
   Widgets: "Widget",
@@ -468,6 +469,7 @@ const words: Record<string, string> = {
   "Earlier messages summarized: {before} → {after} tokens":
     "Pesan sebelumnya dirangkum: {before} → {after} token",
   searching: "Mencari artikel",
+  writing: "Menulis jawaban",
   reading: "Membaca",
   checking: "Memeriksa jawaban",
   "Access changed": "Sebagian jawaban disembunyikan karena akses berubah.",
@@ -555,6 +557,7 @@ const en: Record<string, string> = {
   public: "Public",
   restricted: "Restricted",
   searching: "Searching articles",
+  writing: "Writing answer",
   reading: "Reading",
   checking: "Checking evidence",
   converting: "Converting PDF",

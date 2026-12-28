@@ -491,7 +491,8 @@ export function chatCore(
           return async (
             signal: AbortSignal,
             progress: (stage: string, title?: string) => void,
-          ) => widget.turn(w, await run(signal, progress));
+            point?: (index: number, text: string) => void,
+          ) => widget.turn(w, await run(signal, progress, point));
         })
         .immediate();
     },
@@ -532,6 +533,7 @@ export function chatCore(
       return async (
         signal: AbortSignal,
         progress: (stage: string, title?: string) => void,
+        point?: (index: number, text: string) => void,
       ) => {
         try {
           if (
@@ -595,6 +597,10 @@ export function chatCore(
             signal,
             name,
             loaders,
+            (index, text) => {
+              guard(a);
+              point?.(index, text);
+            },
           );
           if ("failed" in r) return { status: "image_error", failed: r.failed };
           signal.throwIfAborted();

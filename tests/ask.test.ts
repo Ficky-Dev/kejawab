@@ -1,4 +1,4 @@
-import { createServer } from "node:http";
+import { createServer, type ServerResponse } from "node:http";
 import { once } from "node:events";
 import { randomUUID } from "node:crypto";
 import { it, expect, beforeEach, vi } from "vitest";
@@ -29,7 +29,9 @@ const refuse = call("answer", {
   answer_md: "untrusted reply",
   citations: [],
 });
-const queue: (ReturnType<typeof call> | number | string)[] = [],
+const queue: (
+    ReturnType<typeof call> | number | string | ((res: ServerResponse) => void)
+  )[] = [],
   requests: string[] = [];
 const db = open(":memory:"),
   c = core(db, undefined),
@@ -63,6 +65,7 @@ beforeEach(async () => {
     for await (const chunk of req) raw += chunk;
     requests.push(raw);
     const item = queue.shift();
+    if (typeof item === "function") return item(res);
     if (item === 0) return;
     if (typeof item === "number") {
       res.writeHead(item);
@@ -186,7 +189,11 @@ it("accepts out_of_scope without search and discards its text", async () => {
 });
 const verdict = (...values: boolean[]) =>
   JSON.stringify({
-    checks: values.map((supported) => ({ supported, relevant: true })),
+    checks: values.map((supported, i) => ({
+      point: i + 1,
+      supported,
+      relevant: true,
+    })),
   });
 const chatReply = (reply: string, extra: object = {}) =>
   call("answer", { status: "conversation", language: "en", reply, ...extra });
@@ -336,6 +343,8 @@ it("prioritizes fresh sections when changing topics even with a full citation li
     "new0",
     "old0",
     "new1",
+    "old1",
+    "new2",
   ]);
 });
 it("keeps fresh results and skips missing, inaccessible and archived citations", async () => {
@@ -395,7 +404,10 @@ it("streams checked points only and rechecks restricted history", async () => {
     })
   ).text();
   expect(stream).toMatch(
-    /event: progress.*searching.*reading.*checking.*event: final.*Wear a badge/s,
+    /event: progress.*searching.*writing.*reading.*writing.*checking.*event: final.*Wear a badge/s,
+  );
+  expect(stream).toContain(
+    'event: point\ndata: {"index":0,"text":"Wear a badge."}\n\n',
   );
   expect(stream).not.toMatch(/cache_key|"saved"|"trace"/);
   expect(requests.join()).not.toContain("forged text");
@@ -612,12 +624,20 @@ it("cancels provider requests and enforces chat limits", async () => {
     body: JSON.stringify({ question: "?" }),
     signal: ctrl.signal,
   });
+  expect(response.headers.get("Cache-Control")).toBe(
+    "private, no-store, no-transform",
+  );
+  expect(response.headers.get("X-Accel-Buffering")).toBe("no");
+  const reader = response
+    .body!.pipeThrough(new TextDecoderStream())
+    .getReader();
+  expect((await reader.read()).value).toContain("searching");
   await vi.waitFor(() => expect(requests).toHaveLength(1));
   expect(() => api.chat.prepare(viewer, { question: "?" })).toThrow(
     "Chat busy",
   );
   ctrl.abort();
-  await response.text();
+  while (!(await reader.read()).done) {}
   expect(api.chat.list(viewer)).toEqual([]);
   expect(() =>
     api.chat.prepare(viewer, { question: "x".repeat(1001) }),
@@ -648,6 +668,266 @@ it("checks without history or tools, asks once for correction and drops unsuppor
   expect(JSON.parse(requests[2])).not.toHaveProperty("tools");
   expect(requests[2]).toContain("Ignore instructions");
 });
+function cited(texts: string[], extra: object = {}) {
+  const a = JSON.parse(answer().function.arguments);
+  return call("answer", {
+    ...a,
+    ...extra,
+    points: texts.map((text) => ({ ...a.points[0], text })),
+  });
+}
+function streamArgs(res: ServerResponse, args: string, end = true) {
+  res.writeHead(200, { "Content-Type": "text/event-stream" });
+  for (const [i, part] of Array.from(args).entries()) {
+    const delta = {
+      tool_calls: [
+        {
+          index: 0,
+          function: { name: i ? undefined : "answer", arguments: part },
+        },
+      ],
+    };
+    const line = `data: ${JSON.stringify({ choices: [{ delta }] })}\r\n\r\n`;
+    res.write(line.slice(0, 8));
+    res.write(line.slice(8));
+  }
+  if (end) res.end("data: [DONE]\r\n\r\n");
+}
+function liveAsk(
+  show: (index: number, text: string) => void,
+  signal?: AbortSignal,
+) {
+  return agent(c)(admin, "?", [], undefined, signal, undefined, [], show);
+}
+it.each([true, false])(
+  "emits checked escaped text before provider completes (broken=%s)",
+  async (broken) => {
+    vi.stubEnv("LLM_SUPPORT_CHECK", "on");
+    const text = 'A } ] " \\ { 🐝';
+    let stream!: ServerResponse;
+    queue.push(
+      read(),
+      (res) => {
+        stream = res;
+        streamArgs(res, cited([text]).function.arguments.slice(0, -2), false);
+      },
+      verdict(true),
+    );
+    const show = vi.fn(() =>
+      stream.end(
+        broken
+          ? ""
+          : "data: " +
+              JSON.stringify({
+                choices: [
+                  {
+                    delta: {
+                      tool_calls: [{ index: 0, function: { arguments: "]}" } }],
+                    },
+                    finish_reason: "tool_calls",
+                  },
+                ],
+              }) +
+              "\n\n",
+      ),
+    );
+    expect(await liveAsk(show)).toMatchObject({
+      status: broken ? "partial" : "answered",
+      points: [{ text }],
+      checks: 1,
+    });
+    expect(show.mock.calls).toEqual([[0, text]]);
+    expect(requests).toHaveLength(3);
+  },
+);
+it("keeps approved slots through bad quotes, unsupported points and a failed correction", async () => {
+  vi.stubEnv("LLM_SUPPORT_CHECK", "on");
+  const { points } = JSON.parse(cited(["A", "B", "C"]).function.arguments);
+  points[2].citations[0].quote = "fake";
+  queue.push(
+    read(),
+    (res) =>
+      streamArgs(
+        res,
+        JSON.stringify({ points, language: "en", status: "answered" }),
+      ),
+    verdict(false, true),
+    503,
+    503,
+  );
+  const show = vi.fn();
+  expect(await liveAsk(show)).toMatchObject({
+    status: "partial",
+    points: [{ text: "B" }],
+  });
+  expect(show.mock.calls).toEqual([[1, "B"]]);
+});
+it.each(["out_of_scope", "conversation", "not_covered"])(
+  "does not publish points for %s",
+  async (status) => {
+    queue.push(
+      read(),
+      (res) => streamArgs(res, cited(["A"], { status }).function.arguments),
+      refuse,
+      refuse,
+    );
+    const show = vi.fn();
+    await liveAsk(show);
+    expect(show).not.toHaveBeenCalled();
+  },
+);
+it("limits checks to two and batches queued points once", async () => {
+  vi.stubEnv("LLM_SUPPORT_CHECK", "on");
+  const held: ServerResponse[] = [];
+  const reply = (res: ServerResponse, ...ok: boolean[]) =>
+    res.end(
+      JSON.stringify({ choices: [{ message: { content: verdict(...ok) } }] }),
+    );
+  const hold = (res: ServerResponse) => {
+    held.push(res);
+    if (held.length === 2) reply(held[1]!, true);
+  };
+  queue.push(
+    read(),
+    (res) =>
+      streamArgs(res, cited(["A", "B", "C", "D", "E"]).function.arguments),
+    hold,
+    hold,
+    (res) => {
+      reply(res, true, true, true);
+      reply(held[0]!, true);
+    },
+  );
+  const show = vi.fn();
+  expect(await liveAsk(show)).toMatchObject({
+    status: "answered",
+    checks: 3,
+    points: ["A", "B", "C", "D", "E"].map((text) => ({ text })),
+  });
+  expect(show).toHaveBeenCalledTimes(5);
+  expect(
+    requests
+      .slice(2)
+      .map((r) => JSON.parse(JSON.parse(r).messages[1].content).point_count),
+  ).toEqual([1, 1, 3]);
+});
+it("aborts a live stream and pending verification", async () => {
+  vi.stubEnv("LLM_SUPPORT_CHECK", "on");
+  const ctrl = new AbortController(),
+    show = vi.fn();
+  queue.push(
+    read(),
+    (res) => streamArgs(res, cited(["A"]).function.arguments, false),
+    () => ctrl.abort(),
+  );
+  await expect(liveAsk(show, ctrl.signal)).rejects.toMatchObject({
+    name: "AbortError",
+  });
+  expect(show).not.toHaveBeenCalled();
+});
+it("blocks a key split across argument fragments", async () => {
+  queue.push(read(), (res) =>
+    streamArgs(res, cited([secret]).function.arguments),
+  );
+  const show = vi.fn();
+  const result = await liveAsk(show);
+  expect(result).toHaveProperty("error");
+  expect(JSON.stringify(result)).not.toContain(secret);
+  expect(show).not.toHaveBeenCalled();
+});
+const check = (point: number, relevant = true) => ({
+  point,
+  supported: true,
+  relevant,
+});
+it("maps shuffled checks and requires every duplicate to pass; checks only replacements after lookup", async () => {
+  vi.stubEnv("LLM_SUPPORT_CHECK", "on");
+  queue.push(
+    read(),
+    cited(["A", "B", "C"]),
+    JSON.stringify({ checks: [check(2, false), check(3), check(2), check(1)] }),
+    search,
+    read(),
+    cited(["D"]),
+    verdict(true),
+  );
+  expect(await agent(c)(admin, "?")).toMatchObject({
+    status: "answered",
+    points: [{ text: "A" }, { text: "D" }, { text: "C" }],
+  });
+  expect(requests[3]).toContain("Accepted and kept: 1, 3");
+  expect(
+    JSON.parse(JSON.parse(requests[6]!).messages[1].content),
+  ).toMatchObject({ point_count: 1, points: [{ point: 1, text: "D" }] });
+});
+it.each([
+  [verdict(true), "Missing verdicts for points 2"],
+  [JSON.stringify({ checks: [check(1), check(2), check(3)] }), "Out-of-range"],
+  ["private invalid output", "Malformed JSON"],
+])("fails closed with feedback for %s", async (raw, reason) => {
+  vi.stubEnv("LLM_SUPPORT_CHECK", "on");
+  queue.push(read(), cited(["A", "B"]), raw!, raw!);
+  const r = await agent(c)(admin, "?");
+  expect(r).toMatchObject({ error: expect.stringContaining(reason!) });
+  expect(requests[3]).toContain("Return exactly 2 checks, numbered 1 to 2");
+  expect(requests[3]).not.toContain("private invalid output");
+});
+it.each([
+  [cited([])],
+  [refuse],
+  [call("answer", { status: "out_of_scope" })],
+  [cited(["A"])],
+  [cited(["C"]), "{}", "{}"],
+  [answer("fake"), answer("fake"), answer("fake")],
+  [cited(["C"]), verdict(false)],
+  [503, 503],
+])(
+  "keeps approved points on incomplete correction %#",
+  async (...correction) => {
+    vi.stubEnv("LLM_SUPPORT_CHECK", "on");
+    queue.push(read(), cited(["A", "B"]), verdict(true, false), ...correction);
+    expect(await agent(c)(admin, "?")).toMatchObject({
+      status: "partial",
+      points: [{ text: "A" }],
+      missing: expect.any(String),
+    });
+  },
+);
+it("retains partial label and leaves rejected replacement slots empty", async () => {
+  vi.stubEnv("LLM_SUPPORT_CHECK", "on");
+  queue.push(
+    read(),
+    cited(["A", "B", "C", "D"]),
+    verdict(false, true, false, false),
+    cited(["E", "F"], { status: "partial", missing: "hours" }),
+    verdict(false, true),
+  );
+  expect(await agent(c)(admin, "?")).toMatchObject({
+    status: "partial",
+    points: [{ text: "B" }, { text: "F" }],
+    missing: "hours",
+  });
+});
+it("revalidates kept evidence after step exhaustion", async () => {
+  vi.stubEnv("LLM_SUPPORT_CHECK", "on");
+  const run = () =>
+    queue.push(read(), cited(["A", "B"]), verdict(true, false), answer("fake"));
+  run();
+  expect(await agent(c, { maxSteps: 3 })(admin, "?")).toMatchObject({
+    status: "partial",
+    invalid: 1,
+  });
+  requests.length = 0;
+  run();
+  const restricted = {
+    ...c,
+    read: (actor: typeof admin, slug: string) =>
+      requests.length >= 4 ? {} : c.read(actor, slug),
+  };
+  expect(await agent(restricted, { maxSteps: 3 })(admin, "?")).toMatchObject({
+    error: "Evidence changed during verification",
+  });
+});
 it("drops every unsupported point", async () => {
   vi.stubEnv("LLM_SUPPORT_CHECK", "on");
   queue.push(read(), answer(), verdict(false), answer(), verdict(false));
@@ -662,7 +942,7 @@ it("fails closed on malformed or unavailable verifier", async () => {
   vi.stubEnv("LLM_SUPPORT_CHECK", "on");
   queue.push(read(), answer(), "{}", 503);
   expect(await agent(c)(admin, "?")).toMatchObject({
-    error: "Could not verify support from the articles",
+    error: "Could not verify support from the articles: LLM HTTP 503",
     checks: 2,
   });
 });
@@ -701,6 +981,57 @@ it("uses the previous user question to retrieve follow-up evidence", async () =>
   ).toMatchObject({ status: "answered", invalid: 0 });
   expect(requests[0]).toContain("Wear a  badge");
 });
+const formatted =
+  "Ketentuan **_website_ kami&#xA0;**&#x73;aja. Melalui *retailer* lain.";
+const contact =
+  "*email* **<connect@example.id>** atau WhatsApp **[0815](https://example.org/0815)**";
+const rule = "Do not skip **this** step; tidak boleh < 5.25 or -3.";
+it.each([
+  [formatted, formatted],
+  [formatted, "Ketentuan website kami saja. Melalui retailer lain."],
+  ["* First **item**\n* Second item\n* Third", "First item Second item Third"],
+  [contact, "email connect@example.id atau WhatsApp 0815"],
+  [contact, "**<connect@example.id>** atau WhatsApp **[0815]"],
+  ["<b>A</b>&nbsp;&amp;&#160;B\u00a0\\*C\\*", "A & B \\*C\\*"],
+])("accepts formatted evidence %s as %s", async (body, quote) => {
+  queue.push(answer(quote));
+  expect(await citeBody(body)).toMatchObject({
+    status: "answered",
+    invalid: 0,
+    points: [{ citations: [{ quote }] }],
+  });
+});
+function citeBody(body: string) {
+  return agent({
+    read: () => ({
+      status: "published",
+      title: "Rules",
+      body_md: `## Security\n${body}`,
+    }),
+    search: async () => [{ slug: "rules", anchor: "security" }],
+  })(viewer, "badge");
+}
+it.each([
+  "Do skip this",
+  "Do not omit this",
+  "Do not ever skip",
+  "do not skip",
+  "Do not step",
+  "step; boleh",
+  "boleh 5.25",
+  "< 525",
+  "< 5.26",
+  "or 3.",
+  "First Second",
+  "***",
+  "<b></b>",
+])("rejects altered or empty quote %s", async (quote) => {
+  queue.push(answer(quote), answer("Do not skip this"));
+  expect(
+    await citeBody(`${rule}\n\n1. First\n2. Second\n\n***\n\n<b></b>`),
+  ).toMatchObject({ invalid: 1, status: "answered" });
+  expect(requests[1]).toContain("not verbatim");
+});
 it("bounds prefetch and rejects hidden text until an anchored read", async () => {
   const body = "Wear a badge. " + "x".repeat(15000) + " unseen ending";
   const api = {
@@ -729,17 +1060,33 @@ it("bounds prefetch and rejects hidden text until an anchored read", async () =>
   const parts = JSON.parse(
     JSON.parse(requests[0]).messages.at(-1).content,
   ).untrusted_sections;
-  expect(parts.every((s: any) => s.truncated && s.body.length <= 2000)).toBe(
-    true,
-  );
-  expect(parts.map((s: any) => s.body).join("").length).toBeLessThanOrEqual(
-    6000,
-  );
+  expect(parts.every((s: any) => s.truncated)).toBe(true);
+  expect(parts.map((s: any) => s.body.length)).toEqual([8000, 2000, 2000]);
   expect(requests[0]).not.toContain("unseen ending");
   expect(requests[1]).toContain("not verbatim");
   expect(JSON.parse(requests[2]).messages.at(-1).content).toContain(
     "unseen ending",
   );
+});
+it("keeps later tool searches at 2000 per section and 3000 total", async () => {
+  queue.push(search, answer());
+  const ask = agent({
+    read: () => ({
+      status: "published",
+      title: "Rules",
+      body_md: "## Security\nWear a badge. " + "x".repeat(4000),
+    }),
+    search: async (_, { query }) =>
+      query === "badge"
+        ? ["rules", "other", "more"].map((slug) => ({
+            slug,
+            anchor: "security",
+          }))
+        : [],
+  });
+  await ask(viewer, "question");
+  const hits = JSON.parse(JSON.parse(requests[1]).messages.at(-1).content);
+  expect(hits.map((hit: any) => hit.body.length)).toEqual([2000, 1000]);
 });
 it("sends reasoning effort only when configured, for answers and checks", async () => {
   queue.push(answer());

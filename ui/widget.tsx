@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { localPicture } from "../src/core/pictures.js";
-import { Render, highlight } from "./shared.js";
+import { Render, highlight, plain } from "./shared.js";
 import { readEvents } from "./events.js";
 import { t, widgetLanguage } from "./lang.js";
 import "./style.css";
@@ -89,15 +89,18 @@ function picture(url: string) {
   );
 }
 
+// Only entries opened by this live chat are modals; reloads are standalone.
+const session = performance.timeOrigin;
 function navigate(url: string, quote?: string) {
   if (url === home) history.replaceState(null, "", home);
   else
     history.pushState(
       {
+        session,
         depth:
           location.pathname === home
             ? 1
-            : history.state?.depth
+            : history.state?.session === session && history.state.depth
               ? history.state.depth + 1
               : 0,
         quote,
@@ -122,6 +125,7 @@ function ArticleLink({
       onClick={(e) => {
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
         e.preventDefault();
+        e.currentTarget.focus({ preventScroll: true });
         navigate(home + path, quote);
       }}
     >
@@ -129,7 +133,32 @@ function ArticleLink({
     </a>
   );
 }
-function Article() {
+function Reader({ entry, depth }: { entry: number; depth: number }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  React.useLayoutEffect(() => {
+    const dialog = ref.current!;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+  const close = () => history.go(-depth);
+  return (
+    <dialog
+      ref={ref}
+      className="wreader"
+      aria-labelledby="wtitle"
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) close();
+      }}
+    >
+      <Article key={entry} depth={depth} close={close} />
+    </dialog>
+  );
+}
+function Article({ depth = 0, close }: { depth?: number; close?: () => void }) {
   const [doc, set] = useState<Row>(),
     article = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -138,7 +167,9 @@ function Article() {
       (d) => {
         if (current) set(d);
       },
-      () => set({ error: true }),
+      () => {
+        if (current) set({ error: true });
+      },
     );
     return () => {
       current = false;
@@ -152,37 +183,66 @@ function Article() {
     } catch {
       /* malformed fragment */
     }
-    const heading = document.getElementById(anchor);
+    const heading = anchor
+      ? article.current.querySelector<HTMLElement>(`#${CSS.escape(anchor)}`)
+      : null;
     const target = history.state?.quote
       ? highlight(article.current, heading, history.state.quote)
       : heading;
     target?.scrollIntoView({ block: "center" });
   }, [doc]);
-  if (!doc || doc.error)
-    return <p role="status">{t(doc ? "error" : "Loading")}</p>;
+  const title =
+    doc && !doc.error
+      ? plain(doc.title) || doc.title
+      : t(doc ? "error" : "Loading");
   return (
     <>
-      <h1>{doc.title}</h1>
-      <article ref={article}>
-        <Render
-          body={doc.body_md}
-          widget={{
-            picture,
-            link: (href, children) => {
-              const match = /^\/a\/([^/?#]+)(#.*)?$/.exec(href);
-              if (match && doc.linkable.includes(match[1]))
-                return <ArticleLink path={href}>{children}</ArticleLink>;
-              if (/^https?:\/\//i.test(href))
-                return (
-                  <a href={href} target="_blank" rel="noopener noreferrer">
-                    {children}
-                  </a>
-                );
-              return <>{children}</>;
-            },
-          }}
-        />
-      </article>
+      {close && (
+        <div className="wrow">
+          {depth > 1 && (
+            <Action
+              icon="back"
+              label={t("Previous article")}
+              onClick={() => history.back()}
+            />
+          )}
+          <h1 id="wtitle">{title}</h1>
+          <Action icon="close" label={t("Close")} onClick={close} />
+        </div>
+      )}
+      <div className="wscroll">
+        {!doc || doc.error ? (
+          <p role="status">{title}</p>
+        ) : (
+          <>
+            {!close && <h1>{title}</h1>}
+            <article ref={article}>
+              <Render
+                body={doc.body_md}
+                widget={{
+                  picture,
+                  link: (href, children) => {
+                    const match = /^\/a\/([^/?#]+)(#.*)?$/.exec(href);
+                    if (match && doc.linkable.includes(match[1]))
+                      return <ArticleLink path={href}>{children}</ArticleLink>;
+                    if (/^https?:\/\//i.test(href))
+                      return (
+                        <a
+                          href={href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {children}
+                        </a>
+                      );
+                    return <>{children}</>;
+                  },
+                }}
+              />
+            </article>
+          </>
+        )}
+      </div>
     </>
   );
 }
@@ -234,11 +294,12 @@ function Vote({ turn }: { turn: Row }) {
   );
 }
 function Chat({ config }: { config: Row }) {
-  const [url, route] = useState(location.href),
+  const [entry, route] = useState(0),
     [turns, set] = useState<Row[]>([]),
     [rows, list] = useState<Row[]>([]);
   const [draft, type] = useState(""),
     [pending, wait] = useState(""),
+    [points, setPoints] = useState<string[]>([]),
     [step, show] = useState("");
   const ctrl = useRef<AbortController | null>(null),
     dialog = useRef<HTMLDialogElement>(null),
@@ -254,16 +315,17 @@ function Chat({ config }: { config: Row }) {
     parent.postMessage({ type: "ck-widget:ready" }, "*");
     return () => removeEventListener("message", sync);
   }, []);
-  const reading = location.pathname.startsWith(home + "/a/");
+  const depth = history.state?.session === session ? history.state.depth : 0;
+  const reading = !depth && location.pathname.startsWith(home + "/a/");
   const conversation = turns.find((r) => r.conversation)?.conversation;
   useEffect(() => {
-    const pop = () => route(location.href);
+    const pop = () => route((n) => n + 1);
     addEventListener("popstate", pop);
     return () => removeEventListener("popstate", pop);
   }, []);
   useEffect(() => {
     const row = latest.current;
-    if (!row) return;
+    if (!row || document.querySelector(".wreader[open]")) return;
     const question = row.firstElementChild;
     const target =
       question && question.clientHeight > row.parentElement!.clientHeight / 2
@@ -290,6 +352,12 @@ function Chat({ config }: { config: Row }) {
       const result = await readEvents(
         await request("/chat", { question, conversation }, controller.signal),
         show,
+        (index, text) =>
+          setPoints((old) => {
+            const next = old.slice();
+            next[index] = text;
+            return next;
+          }),
       );
       controller.signal.throwIfAborted();
       set([...previous, { question, ...result }]);
@@ -312,6 +380,7 @@ function Chat({ config }: { config: Row }) {
         ]);
     } finally {
       ctrl.current = null;
+      setPoints([]);
       wait("");
     }
   }
@@ -345,11 +414,7 @@ function Chat({ config }: { config: Row }) {
             <Action
               icon="back"
               label={t("Back to chat")}
-              onClick={() =>
-                history.state?.depth
-                  ? history.go(-history.state.depth)
-                  : navigate(home)
-              }
+              onClick={() => navigate(home)}
             />
           )
         }
@@ -428,11 +493,8 @@ function Chat({ config }: { config: Row }) {
           </div>
         ))}
       </dialog>
-      {reading && (
-        <div className="wscroll" key={url}>
-          <Article />
-        </div>
-      )}
+      {!!depth && <Reader entry={entry} depth={depth} />}
+      {reading && <Article key={entry} />}
       <div className="wscroll" hidden={reading}>
         {!turns.length && !pending && <Welcome config={config} ask={ask} />}
         {turns.map((r, i) => (
@@ -460,6 +522,13 @@ function Chat({ config }: { config: Row }) {
         {pending && (
           <div ref={latest}>
             <div className="wquestion">{pending}</div>
+            <div aria-live="polite" aria-atomic="false">
+              {points.map((text, i) => (
+                <p key={i}>
+                  <span>{text}</span>
+                </p>
+              ))}
+            </div>
             <p className="wstep" role="status">
               <i />
               <i />

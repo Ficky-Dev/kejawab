@@ -28,10 +28,10 @@ const turn = {
       citations: [
         {
           slug: "rules",
-          title: "Visitor guide",
+          title: "**Visitor guide**",
           heading: "Security",
           anchor: "security",
-          quote: "Bring your badge",
+          quote: "Bring *your* **[badge](https://example.org)**",
         },
       ],
     },
@@ -57,9 +57,20 @@ async function mock(page: Page) {
     if (path.endsWith("/articles/rules"))
       return route.fulfill({
         json: {
-          title: "Visitor guide",
+          title: "**Visitor guide**",
           body_md:
-            "## Security\nBring your badge to reception. [Private](/a/private) [Website](https://example.org)",
+            "Welcome to the visitor centre.\n\n".repeat(34) +
+            "## Security\nBring your badge to reception. [Private](/a/private) [Website](https://example.org) [Hours](/a/hours)\n\n| Desk | Contact |\n|---|---|\n| East | " +
+            "x".repeat(100) +
+            " |",
+          linkable: ["hours"],
+        },
+      });
+    if (path.endsWith("/articles/hours"))
+      return route.fulfill({
+        json: {
+          title: "Opening hours",
+          body_md: "Weekdays only.",
           linkable: [],
         },
       });
@@ -130,14 +141,53 @@ for (const width of [320, 390, 1280])
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(width);
     await expect(page.locator("blockquote")).toHaveText("Bring your badge");
-    await page.getByText("Read article").click();
+    await expect(page.locator(".wcite")).toHaveAttribute(
+      "title",
+      "Visitor guide",
+    );
+    await expect(page.locator(".wsources details summary")).toHaveText(
+      "1. Visitor guide · Security",
+    );
+    const link = page.getByText("Read article"),
+      reader = page.getByRole("dialog");
+    await page.getByRole("textbox").fill("Draft");
+    await link.click();
+    await expect(reader).toHaveAccessibleName("Visitor guide");
+    await expect(reader.locator("mark")).toBeInViewport();
+    await expect(page.getByText("Wear a badge.")).toBeVisible();
+    expect(
+      await reader
+        .locator(".wscroll")
+        .evaluate((e) => e.scrollWidth - e.clientWidth),
+    ).toBe(0);
     await expect(page.locator("mark")).toContainText("Bring your badge");
     await expect(page.locator('a[href^="/a/"],a[href^="/?"]')).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Website" })).toHaveAttribute(
       "rel",
       "noopener noreferrer",
     );
+    await reader.getByText("Hours", { exact: true }).click();
+    await expect(reader).toHaveAccessibleName("Opening hours");
+    await reader.getByRole("button", { name: "Previous article" }).click();
+    await expect(reader.locator("mark")).toBeInViewport();
+    await reader.getByText("Hours", { exact: true }).click();
+    await expect(reader).toHaveAccessibleName("Opening hours");
     await page.goBack();
+    await expect(reader.locator("mark")).toBeInViewport();
+    await page.goBack();
+    await expect(link).toBeFocused();
+    for (const method of ["Close", "Escape", "backdrop"]) {
+      await link.click();
+      await expect(reader).toHaveAccessibleName("Visitor guide");
+      if (method === "Close")
+        await reader.getByRole("button", { name: method }).click();
+      else if (method === "Escape") await page.keyboard.press(method);
+      else await page.mouse.click(1, 1);
+      await expect(reader).toBeHidden();
+      await expect(link).toBeFocused();
+      await expect(page).toHaveURL(home);
+    }
+    await expect(page.getByRole("textbox")).toHaveValue("Draft");
     await expect(page.getByText("Wear a badge.")).toBeVisible();
     await page.getByRole("button", { name: "More" }).click();
     await page.getByText("New chat").click();
@@ -153,6 +203,52 @@ for (const width of [320, 390, 1280])
     await expect(page.getByText(/Try again tomorrow/)).toHaveCount(2);
     await expect(page.getByText("Where?")).toBeVisible();
   });
+test("widget shows verified text before citations", async ({ page }) => {
+  await mock(page);
+  await page.addInitScript((turn) => {
+    const original = window.fetch;
+    window.fetch = async (input, init) => {
+      if (!String(input).endsWith("/chat") || init?.method !== "POST")
+        return original(input, init);
+      return new Response(
+        new ReadableStream({
+          start(controller) {
+            const send = (event: string, value: unknown) =>
+              controller.enqueue(
+                new TextEncoder().encode(
+                  `event: ${event}\ndata: ${JSON.stringify(value)}\n\n`,
+                ),
+              );
+            send("point", { index: 0, text: turn.points[0].text });
+            addEventListener("finish", () => {
+              send("final", turn);
+              controller.close();
+            });
+          },
+        }),
+      );
+    };
+  }, turn);
+  await page.goto(home);
+  await page.getByText(config.examples[0]).click();
+  await expect(page.locator(".wscroll [aria-live=polite] span")).toHaveText(
+    "Wear a badge.",
+  );
+  await expect(page.locator(".wcite")).toHaveCount(0);
+  await page.evaluate(() => dispatchEvent(new Event("finish")));
+  await expect(page.locator(".wcite")).toHaveCount(1);
+});
+test("standalone article", async ({ page }) => {
+  await mock(page);
+  await page.goto(home + "/a/rules#security");
+  await expect(
+    page.getByRole("heading", { name: "Visitor guide" }),
+  ).toBeVisible();
+  await expect(page.locator("#security")).toBeInViewport();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByRole("button", { name: "Back to chat" }).click();
+  await expect(page).toHaveURL(home);
+});
 test("admin previews and acknowledges restricted articles", async ({
   page,
 }) => {
@@ -223,6 +319,12 @@ test("two third-party scripts share one persistent frame", async ({ page }) => {
   await expect(bubble).toHaveAttribute("aria-expanded", "true");
   await panel.getByRole("button", { name: config.examples[0] }).click();
   await expect(panel.getByText("Wear a badge.")).toBeVisible();
+  await panel.locator(".wcite").click();
+  await panel.getByText("Read article").click();
+  await expect(panel.getByRole("dialog")).toHaveAccessibleName("Visitor guide");
+  await page.keyboard.press("Escape");
+  await expect(panel.getByText("Read article")).toBeFocused();
+  await expect(bubble).toHaveAttribute("aria-expanded", "true");
   await page.evaluate(() =>
     window.postMessage({ type: "ck-widget:close" }, "*"),
   );

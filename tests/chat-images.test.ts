@@ -80,7 +80,9 @@ test("private chat uploads, reading, follow-ups, reports and cleanup", async ({
     ],
   };
   const check = {
-    content: JSON.stringify({ checks: [{ supported: true, relevant: true }] }),
+    content: JSON.stringify({
+      checks: [{ point: 1, supported: true, relevant: true }],
+    }),
   };
   const read = (...images: string[]) => ({
     content: JSON.stringify({ images }),

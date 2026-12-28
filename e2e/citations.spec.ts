@@ -12,7 +12,7 @@ Claude memilih momen terbaik dari setiap rekaman.
 
 ## STEP 3
 ### Yang Claude kerjain
-Claude memotong jeda kosong. Claude menambahkan teks pada video.
+Claude memotong jeda kosong. **Claude menambahkan teks pada video.**
 
 ${long}`;
 const doc = {
@@ -107,6 +107,9 @@ test("summarizes earlier messages and restores the marker", async ({
           send("progress", { stage: "searching" });
           send("progress", { stage: "searching" });
           send("progress", { stage: "Summarizing earlier messages" });
+          controller.enqueue(new TextEncoder().encode(": keep-alive\n\n"));
+          send("progress", { stage: "writing" });
+          send("progress", { stage: "writing" });
           Object.assign(window, {
             finish() {
               send("final", result);
@@ -133,10 +136,11 @@ test("summarizes earlier messages and restores the marker", async ({
   const box = page.locator(".composer textarea");
   await box.fill(final.question);
   await box.press("Enter");
-  await expect(page.getByText("Summarizing earlier messages…")).toBeVisible();
+  await expect(page.getByText("Writing answer…")).toBeVisible();
   await expect(page.locator(".steps > div")).toHaveText([
     "Searching articles",
-    "Summarizing earlier messages…",
+    "Summarizing earlier messages",
+    "Writing answer…",
   ]);
   done = true;
   await page.evaluate(() => (window as any).finish());

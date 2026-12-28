@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
 import { expect, type Page } from "@playwright/test";
-let providerRequests = 0;
+let providerRequests = 0,
+  hold: Promise<void> | undefined;
 export const fake = createServer(async (req, res) => {
   providerRequests++;
   let raw = "";
@@ -54,7 +55,7 @@ export const fake = createServer(async (req, res) => {
   const message = response_format
     ? {
         content: JSON.stringify({
-          checks: [{ supported: true, relevant: true }],
+          checks: [{ point: 1, supported: true, relevant: true }],
         }),
       }
     : {
@@ -71,6 +72,30 @@ export const fake = createServer(async (req, res) => {
       };
   if (!read && !missing && !response_format)
     await new Promise((r) => setTimeout(r, 2200));
+  if (message.tool_calls) {
+    const call = message.tool_calls[0]!;
+    const args = call.function.arguments;
+    res.writeHead(200, { "Content-Type": "text/event-stream" });
+    const send = (delta: unknown) =>
+      res.write(`data: ${JSON.stringify({ choices: [{ delta }] })}\n\n`);
+    send({
+      tool_calls: [
+        {
+          index: 0,
+          ...call,
+          function: { ...call.function, arguments: args.slice(0, -1) },
+        },
+      ],
+    });
+    if (read) await hold;
+    send({
+      tool_calls: [{ index: 0, function: { arguments: args.slice(-1) } }],
+    });
+    res.end(
+      'data: {"choices":[{"finish_reason":"tool_calls"}],"usage":{"total_tokens":1234}}\n\ndata: [DONE]\n\n',
+    );
+    return;
+  }
   res.end(
     JSON.stringify({ choices: [{ message }], usage: { total_tokens: 1234 } }),
   );
@@ -139,9 +164,20 @@ export async function chatFlow(
   await question.fill("What must guests wear?");
   await question.press("Shift+Enter");
   await expect(question).toHaveValue("What must guests wear?\n");
+  let release!: () => void;
+  hold = new Promise<void>((r) => (release = r));
   await question.press("Enter");
   await expect(page.getByRole("status")).toBeVisible();
   await shots("progress");
+  try {
+    await expect(page.locator(".chat [aria-live=polite] .point")).toHaveText(
+      "Guests must wear a badge.",
+    );
+    await expect(page.locator(".chat .cite")).toHaveCount(0);
+  } finally {
+    release();
+    hold = undefined;
+  }
   const chip = page.getByRole("button", {
       name: "Source 1: Visitor access / Identification",
     }),

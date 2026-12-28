@@ -377,6 +377,7 @@ export function Chat({
     [q, type] = useState(
       new URLSearchParams(location.search).get("ask")?.slice(0, 1000) || "",
     ),
+    [points, setPoints] = useState<string[]>([]),
     [steps, show] = useState<string[]>([]),
     [retrying, retry] = useState(false),
     [pending, wait] = useState(""),
@@ -443,8 +444,15 @@ export function Chat({
         signal: ctrl.signal,
       });
       if (!res.ok) throw Error(res.status === 429 ? "Chat busy" : "error");
-      const data = await readEvents(res, (step) =>
-        show((old) => (old.at(-1) === step ? old : [...old, step])),
+      const data = await readEvents(
+        res,
+        (step) => show((old) => (old.at(-1) === step ? old : [...old, step])),
+        (index, text) =>
+          setPoints((old) => {
+            const next = old.slice();
+            next[index] = text;
+            return next;
+          }),
       );
       ctrl.signal.throwIfAborted();
       if (batch.length && !data.id) {
@@ -489,6 +497,7 @@ export function Chat({
     } finally {
       controller.current = null;
       retry(false);
+      setPoints([]);
       wait("");
       window.dispatchEvent(new Event("asked"));
     }
@@ -585,6 +594,13 @@ export function Chat({
           <div className="question">
             {pending}
             {!retrying && <Previews files={files} fail={fail} />}
+          </div>
+          <div aria-live="polite" aria-atomic="false">
+            {points.map((text, i) => (
+              <div className="point" key={i}>
+                {text}
+              </div>
+            ))}
           </div>
           <div className="steps">
             {steps.slice(0, -1).map((step, i) => (

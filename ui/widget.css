@@ -267,6 +267,44 @@
   border-radius: 16px;
   box-shadow: var(--float);
 }
+.widget dialog.wreader[open] {
+  display: flex;
+  flex-direction: column;
+  width: min(780px, 96vw);
+  height: min(900px, 90dvh);
+  max-width: 96vw;
+  max-height: 96dvh;
+  padding: 0;
+  overflow: hidden;
+}
+@media (max-width: 540px), (max-height: 600px) {
+  .widget dialog.wreader[open] {
+    height: 96dvh;
+  }
+}
+.widget .wreader > .wrow {
+  padding: 10px 12px;
+  border-bottom: var(--border);
+}
+.widget .wreader > .wrow h1 {
+  flex: 1;
+  margin: 0 6px;
+  font-size: 19px;
+  max-height: 20dvh;
+  overflow: auto;
+}
+.widget .wreader article :is(td, th) {
+  min-width: 6ch;
+}
+.widget .wreader article table {
+  display: block;
+  max-width: 100%;
+  overflow: auto;
+}
+.widget .wreader article img {
+  max-width: 100%;
+  height: auto;
+}
 .widget dialog::backdrop {
   background: var(--shade);
 }
