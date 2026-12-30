@@ -4,11 +4,10 @@ import { z } from "zod";
 import { streamed, Unsafe } from "./answer-stream.js";
 import { modelUsage } from "./usage.js";
 import type { Actor } from "./index.js";
-import { sections, slug, text } from "./schema.js";
-const PREFETCH = 5,
+import { SECTION_CHARS, sections, slug, text } from "./schema.js";
+const PREFETCH = 10,
   PREFETCH_CHARS = 12000,
   TOP_CHARS = 8000,
-  SECTION_CHARS = 2000,
   SEARCH_HITS = 4,
   SEARCH_CHARS = 3000,
   ARTICLE_CHARS = 12000;

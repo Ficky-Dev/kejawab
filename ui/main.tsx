@@ -1,4 +1,8 @@
 import React, { useState, useEffect, useRef } from "react";
+import {
+  articleIssues,
+  type ArticleIssue,
+} from "../src/core/article-checks.js";
 import { pictureIssues } from "../src/core/pictures.js";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
@@ -284,6 +288,38 @@ function Admin({ projects, admin }: { projects: Row[]; admin: Row }) {
     </>
   );
 }
+const articleIssueLimit = 5;
+const issueText = (key: string, value: string) =>
+  t(key).replace("{n}", () =>
+    key.startsWith("{n}") && value === "The introduction" ? t(value) : value,
+  );
+const extraArticleIssues = (count: number) =>
+  issueText(
+    count === 1
+      ? "{n} more writing suggestion"
+      : "{n} more writing suggestions",
+    String(count),
+  );
+function WritingSuggestions({ issues }: { issues: ArticleIssue[] }) {
+  if (!issues.length) return null;
+  return (
+    <>
+      <h3>{t("Writing suggestions")}</h3>
+      <ul className="finish-reminders">
+        {issues.slice(0, articleIssueLimit).map(({ key, value }, i) => (
+          <li className="finish-reminder" key={i}>
+            {issueText(key, value)}
+          </li>
+        ))}
+        {issues.length > articleIssueLimit && (
+          <li className="finish-reminder">
+            {extraArticleIssues(issues.length - articleIssueLimit)}
+          </li>
+        )}
+      </ul>
+    </>
+  );
+}
 function Editor({ doc, projects }: { doc?: Row; projects: Row[] }) {
   const [d, set] = useState<Row>(
       doc
@@ -297,6 +333,7 @@ function Editor({ doc, projects }: { doc?: Row; projects: Row[] }) {
     finish = useRef<HTMLButtonElement>(null),
     fillingDetails = useRef(false),
     [issues, setIssues] = useState<ReturnType<typeof pictureIssues>>([]),
+    [writing, setWriting] = useState<ArticleIssue[]>([]),
     pdf = useRef<HTMLInputElement>(null),
     image = useRef<HTMLInputElement>(null),
     [raw, toggle] = useState(false),
@@ -462,6 +499,22 @@ function Editor({ doc, projects }: { doc?: Row; projects: Row[] }) {
       .querySelector<HTMLElement>(".writing .ProseMirror, #article-content")
       ?.focus();
   }
+  // Moves the caret too: the editor scrolls back to it after gaining focus.
+  function showInEditor(find: () => Element | null | undefined) {
+    focusBody();
+    requestAnimationFrame(() => {
+      const target = find();
+      const block = target?.closest(".ProseMirror > *");
+      if (!target || !block) return;
+      if (target === block) getSelection()?.collapse(block, 0);
+      else {
+        const range = document.createRange();
+        range.setStartBefore(block);
+        getSelection()?.collapse(range.startContainer, range.startOffset);
+      }
+      target.scrollIntoView({ block: "center" });
+    });
+  }
   async function save(publish?: boolean) {
     const data = {
       slug:
@@ -500,6 +553,7 @@ function Editor({ doc, projects }: { doc?: Row; projects: Row[] }) {
     setInvalid(undefined);
     if (publish === undefined) {
       setIssues(pictureIssues(data.body_md));
+      setWriting(articleIssues(data.body_md));
       dialog.current?.showModal();
       // Not the note field: that would open the phone keyboard over the buttons.
       document.getElementById("finish-title")?.focus();
@@ -912,30 +966,62 @@ function Editor({ doc, projects }: { doc?: Row; projects: Row[] }) {
           <p>
             <strong>{project?.name || d.project}</strong> · {access}
           </p>
-          {(issues.length > 0 || missingDate || missingOwner) && (
+          {(issues.length > 0 ||
+            writing.length > 0 ||
+            missingDate ||
+            missingOwner) && (
             <div className="finish-reminders">
-              {issues.map(({ key, value, src }) => (
-                <p className="finish-reminder" key={key + value}>
-                  <span>{t(key).replace("{n}", value)}</span>
+              {issues.map(({ key, value, src }, i) => (
+                <p className="finish-reminder" key={`picture-${i}`}>
+                  <span>{t(key).replace("{n}", () => value)}</span>
                   <button
                     type="button"
                     disabled={saving}
                     onClick={() => {
                       fillingDetails.current = true;
                       dialog.current?.close();
-                      focusBody();
-                      if (src)
-                        requestAnimationFrame(() =>
-                          root.current
-                            ?.querySelector(`img[src="${src}"]`)
-                            ?.scrollIntoView({ block: "center" }),
-                        );
+                      showInEditor(() =>
+                        src
+                          ? root.current?.querySelector(`img[src="${src}"]`)
+                          : null,
+                      );
                     }}
                   >
                     {t(src ? "Show picture" : "Back to editor")}
                   </button>
                 </p>
               ))}
+              {writing
+                .slice(0, articleIssueLimit)
+                .map(({ key, value, heading }, i) => (
+                  <p className="finish-reminder" key={`writing-${i}`}>
+                    <span>{issueText(key, value)}</span>
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => {
+                        fillingDetails.current = true;
+                        dialog.current?.close();
+                        showInEditor(() => {
+                          if (raw || !heading) return null;
+                          const target = root.current?.querySelectorAll(
+                            ".ProseMirror > :is(h1, h2, h3, h4, h5, h6)",
+                          )[heading.index];
+                          return target?.textContent === heading.text
+                            ? target
+                            : null;
+                        });
+                      }}
+                    >
+                      {t("Back to editor")}
+                    </button>
+                  </p>
+                ))}
+              {writing.length > articleIssueLimit && (
+                <p className="finish-reminder">
+                  {extraArticleIssues(writing.length - articleIssueLimit)}
+                </p>
+              )}
               {(missingDate || missingOwner) && (
                 <p className="finish-reminder">
                   <span>
@@ -1221,49 +1307,50 @@ async function load() {
           </p>
         )}
         {await Promise.all(
-          pending.map(async (p) => (
-            <section key={p.id}>
-              <h2>{p.title}</h2>
-              <small>
-                <span>
-                  {t("Author")}: {p.author}
-                </span>
-                <span>
-                  {t("Type")}: {t(p.api_key_id ? "AI key" : "Human")}
-                </span>
-                {p.note && (
+          pending.map(async (p) => {
+            const old = p.article_id
+              ? await api("articles/" + p.content.slug)
+              : undefined;
+            return (
+              <section key={p.id}>
+                <h2>{p.title}</h2>
+                <small>
                   <span>
-                    {t("Note")}: {p.note}
+                    {t("Author")}: {p.author}
                   </span>
-                )}
-              </small>
-              <WidgetNotice api={api} doc={p.content} />
-              <Diff
-                d={p.content}
-                old={
-                  p.article_id
-                    ? await api("articles/" + p.content.slug)
-                    : undefined
-                }
-              />
-              {["Publish", "Reject"].map((op) => (
-                <button
-                  key={op}
-                  className={op === "Publish" ? "primary" : ""}
-                  onClick={async () => {
-                    try {
-                      await post(op.toLowerCase(), { id: p.id });
-                      location.reload();
-                    } catch (e) {
-                      alert(e);
-                    }
-                  }}
-                >
-                  {t(op)}
-                </button>
-              ))}
-            </section>
-          )),
+                  <span>
+                    {t("Type")}: {t(p.api_key_id ? "AI key" : "Human")}
+                  </span>
+                  {p.note && (
+                    <span>
+                      {t("Note")}: {p.note}
+                    </span>
+                  )}
+                </small>
+                <WidgetNotice api={api} doc={p.content} />
+                <Diff d={p.content} old={old} />
+                <WritingSuggestions
+                  issues={articleIssues(p.content.body_md, old?.body_md)}
+                />
+                {["Publish", "Reject"].map((op) => (
+                  <button
+                    key={op}
+                    className={op === "Publish" ? "primary" : ""}
+                    onClick={async () => {
+                      try {
+                        await post(op.toLowerCase(), { id: p.id });
+                        location.reload();
+                      } catch (e) {
+                        alert(e);
+                      }
+                    }}
+                  >
+                    {t(op)}
+                  </button>
+                ))}
+              </section>
+            );
+          }),
         )}
       </>
     );

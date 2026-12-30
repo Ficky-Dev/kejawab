@@ -26,7 +26,7 @@ for (const width of [1280, 390])
     );
     const caption = "Gambar 2: Visitor badge",
       quote = "Untuk tamu lihat Gambar 2.",
-      body_md = `## Staff\n${quote}\n\n![1.00](/api/images/1.png "Gambar 1: Staff badge")\n\n## Visitors\n![1.00](/api/images/2.png "${caption}")\n\n![1.00](/api/images/3.png)`;
+      body_md = `## Staff\n${quote}\n\n![1.00](/api/images/1.png "Gambar 1: Staff badge")\n\n## Visitors\n![1.00](/api/images/2.png "${caption}")\n\n${"Return the badge.\n\n".repeat(50)}![1.00](/api/images/3.png)`;
     const doc = {
       slug: "badges",
       title: "Entry badges",
@@ -135,6 +135,8 @@ for (const width of [1280, 390])
     }
     await reminders.getByRole("button", { name: "Show picture" }).click();
     await expect(finishDialog).toBeHidden();
+    // The editor scrolls to its caret just after gaining focus.
+    await page.waitForTimeout(300);
     await expect(
       page.locator('.ProseMirror img[src="/api/images/3.png"]'),
     ).toBeInViewport();

@@ -37,6 +37,7 @@ export const search = z.strictObject({
   tags: tags.default([]),
   limit: id.max(100).default(10),
 });
+export const SECTION_CHARS = 2000;
 export function sections(md: string, source = false) {
   const slugger = new Slugger(),
     path: string[] = [];

@@ -2,13 +2,17 @@ import { agent } from "./core/ask.js";
 import { open } from "./core/db.js";
 import { embeddings } from "./core/embed.js";
 import { core } from "./core/index.js";
-import { localAdmin, importFolder } from "./core/local.js";
+import { localAdmin, importFolder, setup } from "./core/local.js";
 import { id } from "./core/schema.js";
 const db = open(),
-  a = localAdmin(db),
   embed = embeddings(db),
   c = core(db, embed),
   [cmd, x, y, z] = process.argv.slice(2);
+async function readPassword() {
+  const { text } = await import("node:stream/consumers");
+  return (await text(process.stdin)).replace(/\r?\n$/, "");
+}
+let a: ReturnType<typeof localAdmin>;
 const commands: Record<string, () => unknown> = {
   activity: () => {
     const first = c.activity(a, {});
@@ -40,12 +44,7 @@ const commands: Record<string, () => unknown> = {
   },
   password: async () => {
     await c.web.auth();
-    const { text } = await import("node:stream/consumers");
-    return c.web.password(
-      a,
-      id.parse(x),
-      (await text(process.stdin)).replace(/\r?\n$/, ""),
-    );
+    return c.web.password(a, id.parse(x), await readPassword());
   },
   user: () => c.createUser(a, x, y, z),
   project: () => c.createProject(a, x, y, z),
@@ -61,9 +60,19 @@ const commands: Record<string, () => unknown> = {
   rebuild: () => c.rebuild(a),
 };
 try {
-  if (!Object.hasOwn(commands, cmd))
-    throw Error("Commands: " + Object.keys(commands).join(", "));
-  console.log(JSON.stringify((await commands[cmd]()) ?? "OK", null, 2));
+  if (cmd === "setup") {
+    if (y !== undefined) throw Error("Usage: setup [EMAIL]");
+    console.log(
+      JSON.stringify(
+        await setup(db, x, x === undefined ? undefined : await readPassword()),
+      ),
+    );
+  } else {
+    a = localAdmin(db);
+    if (!Object.hasOwn(commands, cmd))
+      throw Error("Commands: setup, " + Object.keys(commands).join(", "));
+    console.log(JSON.stringify((await commands[cmd]()) ?? "OK", null, 2));
+  }
 } catch (e) {
   console.error((e as Error).message);
   process.exitCode = 1;

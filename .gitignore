@@ -5,6 +5,7 @@ dist/
 coverage/
 eval/results/
 eval/cache/
+eval/data/
 private/
 test-results/
 playwright-report/

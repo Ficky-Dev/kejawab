@@ -14,7 +14,27 @@ Kejawab is a self-hosted knowledge base for teams. Write and review procedures, 
 
 ## Quick start
 
-### Docker Compose
+### One-command install
+
+With Docker and Compose v2 running, [read the installer](install.sh), then run:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Ficky-Dev/kejawab/main/install.sh | sh
+```
+
+It installs in `~/kejawab` and asks for a local port (3000), admin email and password (blank to generate) and optional chat provider. [Semantic search](#optional-hybrid-search) is on by default: it downloads Google's Gemma embedding model (about 330 MB) under the [Gemma terms](https://ai.google.dev/gemma/terms). To skip it, replace `| sh` with `| KEJAWAB_EMBEDDINGS=off sh`. Chat sends questions and article text to your provider. Save any generated password when it appears.
+
+For unattended setup, export `KEJAWAB_ADMIN_PASSWORD` from a secret store or omit it to generate one. Optionally export `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` for chat. Without a terminal:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Ficky-Dev/kejawab/main/install.sh | \
+  KEJAWAB_DIR="$HOME/kejawab" KEJAWAB_REF=main KEJAWAB_PORT=3000 \
+  KEJAWAB_ADMIN_EMAIL=admin@example.org sh
+```
+
+Rerun with the same directory to start services and finish incomplete admin setup. It keeps the code and `.env` and does not reset passwords or [upgrade](#deploy).
+
+### Manual Docker Compose
 
 From a fresh checkout, create a private configuration:
 
@@ -28,31 +48,27 @@ openssl rand -hex 32
 
 Paste the generated value into `BETTER_AUTH_SECRET` in `.env`. For chat, set `LLM_BASE_URL` (including the version prefix, usually `/v1`), `LLM_API_KEY` and `LLM_MODEL` for a trusted OpenAI-compatible provider with tool calling. Leave `BASE_URL=http://localhost:3000` for local use. Compose downloads an embedding model by default. Review the [Gemma terms and keyword-only option](#optional-hybrid-search) before starting.
 
-Run in Bash. Replace `USER_ID` with the number returned by the user command. Choose an 8–128 character password.
+Run in Bash. Choose an 8–128 character password.
 
 ```bash
 docker compose up -d --build
-docker compose exec knowledge node dist/src/cli.js user admin@example.org 'Site Admin' admin
 read -rs -p 'Password: ' pw; echo
-printf '%s' "$pw" | docker compose exec -T knowledge node dist/src/cli.js password USER_ID
+printf '%s' "$pw" | docker compose exec -T knowledge node dist/src/cli.js setup admin@example.org
 unset pw
-docker compose exec knowledge node dist/src/cli.js project people People public
 ```
 
 Sign in at http://localhost:3000 as `admin@example.org`. Publish an article in People, then ask a question about it. There is no public registration.
 
 ### Native Node.js
 
-Use Node 22 and npm. Prepare `.env` as above, but skip the Compose commands. The CLI reads `.env`; export the same settings for `npm start` or start Node with `--env-file` as below. Replace `USER_ID` as above.
+Use Node 22 and npm. Prepare `.env` as above, but skip the Compose commands. The CLI reads `.env`; export the same settings for `npm start` or start Node with `--env-file` as below.
 
 ```bash
 npm ci
 npm run build
-npm run cli -- user admin@example.org 'Site Admin' admin
 read -rs -p 'Password: ' pw; echo
-printf '%s' "$pw" | npm run cli -- password USER_ID
+printf '%s' "$pw" | npm run cli -- setup admin@example.org
 unset pw
-npm run cli -- project people People public
 node --env-file=.env dist/src/server.js
 ```
 
@@ -72,7 +88,7 @@ Replace the host and UUID with those from the saved widget. The host must match 
 
 Back up `UPLOADS_DIR/chat` privately alongside the database. Images stay in the owner's history; admins can see images on a reported turn while the report exists. Chat deletion and retention remove the files even if a report survives. Unsent uploads expire after 24 hours at cleanup.
 
-Give pictures a short caption in the editor, e.g. `Gambar 2: Label merah` (Markdown: `![1.00](/api/images/x.png "Gambar 2: Label merah")`). Use a unique number within the SOP and refer to it in the instructions with `lihat Gambar 2`. Chat can show up to three pictures under the answer point that cites them. Finish reminders are optional.
+Give pictures a short caption in the editor, e.g. `Gambar 2: Label merah` (Markdown: `![1.00](/api/images/x.png "Gambar 2: Label merah")`). Use a unique number within the SOP and refer to it in the instructions with `lihat Gambar 2`. Chat can show up to three pictures under the answer point that cites them. Finish reminders are optional. Finish and Review also offer writing suggestions to help search and chat find the right section.
 
 ## Sample data and CLI
 
@@ -193,6 +209,8 @@ Admins: open **Manage → Reports** to inspect and resolve or reopen a report. L
 ## Checks
 
 `npm run typecheck`, `npm test`, `npm run build`, `npm run eval`. Evaluation uses temporary SQLite as admin and exact slug#anchor matches. Listed-query hit@k means any listed query had the target in its first k sections, not a fused ranking. Unanswerable questions show first hits only, raw first. With embeddings configured, evaluation indexes samples, adds a hybrid raw-question row and prints its first hits last; listed queries stay keyword-only. Otherwise no model is called.
+
+`npm run eval:wixqa` measures how well search retrieves the right help articles for questions from [WixQA](https://huggingface.co/datasets/Wix/WixQA), an MIT-licensed English dataset downloaded on first run. It scores articles rather than sections, with a separate top-five section check. It does not load `.env` or call a chat model; it sends article text and questions to the embedding service only if `EMBED_BASE_URL` is set. Append `-- expert` or `-- simulated` to run just one question set.
 
 ## Contributing
 

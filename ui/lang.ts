@@ -88,6 +88,26 @@ const words: Record<string, string> = {
     "Dua gambar sama-sama diberi nama Gambar {n}",
   "Several pictures are named Picture {n}":
     "Beberapa gambar diberi nama Gambar {n}",
+  "Writing suggestions": "Saran penulisan",
+  "{n} more writing suggestion": "{n} saran penulisan lainnya",
+  "{n} more writing suggestions": "{n} saran penulisan lainnya",
+  "The introduction": "Bagian pembuka",
+  "This article has {n} characters and no headings. Consider adding headings to make answers easier to find.":
+    "Artikel ini berisi {n} karakter tanpa judul bagian. Coba tambahkan judul bagian agar jawaban lebih mudah ditemukan.",
+  'Section "{n}" is long. Chat may only read part of it. Consider splitting it.':
+    'Bagian "{n}" cukup panjang. Chat mungkin hanya membaca sebagian. Coba pecah menjadi beberapa bagian.',
+  "{n} is long. Chat may only read part of it. Consider splitting it.":
+    "{n} cukup panjang. Chat mungkin hanya membaca sebagian. Coba pecah menjadi beberapa bagian.",
+  'The heading "{n}" is broad. A more specific heading can make answers easier to find.':
+    'Judul "{n}" masih terlalu umum. Judul yang lebih spesifik bisa memudahkan pencarian jawaban.',
+  'Section "{n}" refers elsewhere. It may be read on its own, so consider including the needed details here.':
+    'Bagian "{n}" merujuk ke bagian lain. Bagian ini bisa dibaca tersendiri, jadi coba sertakan detail yang diperlukan di sini.',
+  "{n} refers elsewhere. It may be read on its own, so consider including the needed details here.":
+    "{n} merujuk ke bagian lain. Bagian ini bisa dibaca tersendiri, jadi coba sertakan detail yang diperlukan di sini.",
+  'Section "{n}" is empty. Consider adding details or removing the heading.':
+    'Bagian "{n}" masih kosong. Coba tambahkan isi atau hapus judulnya.',
+  'The heading "{n}" is repeated in the same part of the article. Different headings can make answers easier to find.':
+    'Judul "{n}" muncul lebih dari sekali di bagian artikel yang sama. Judul yang berbeda bisa memudahkan pencarian jawaban.',
   "Activity log": "Log aktivitas",
   Person: "Pelaku",
   From: "Dari",

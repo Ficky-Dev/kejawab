@@ -345,6 +345,7 @@ it("prioritizes fresh sections when changing topics even with a full citation li
     "new1",
     "old1",
     "new2",
+    "old2",
   ]);
 });
 it("keeps fresh results and skips missing, inaccessible and archived citations", async () => {
